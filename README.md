@@ -4,18 +4,6 @@ Diploma project (ICT Engineering, Marwadi University, Rajkot): an ESP32 quadcopt
 
 ![Quadcopter](media/quadcopter/quadcopter.png)
 
-## Repository layout
-| Folder | Contents |
-|---|---|
-| `firmware/quadcopter/Quadcopter_Tuning/` | **Current flight sketch**: IMU, PID, smoothing, failsafe, WiFi tuning page |
-| `firmware/quadcopter/old/Quadcopter/` | Earlier version (radio, smoothing, failsafe; no IMU or PID) kept for reference |
-| `firmware/remote/Remote_Flight/` | Remote sketch for the Arduino Nano |
-| `firmware/tests/` | Bench tests: MPU_Test, Motor_Test, ESC_Calibrate (props OFF) |
-| `web-tuning/` | Phone PID-tuning page and a mock server for testing it on a PC |
-| `cad/remote/` | STL files for the remote body (trial prints) |
-| `docs/` | Block diagrams, circuit diagrams, flowchart, hardware notes |
-| `media/` | Photos and videos of the quadcopter and remote |
-
 ## Hardware
 **Quadcopter:** ESP32 DevKit V1, MPU6250 IMU, BMP280, 35A 2-5S BLHeli_S 4-in-1 ESC, 4x MT2204 2300KV motors, 3S 1500 mAh LiPo, 5V buck converter, 433 MHz receiver.
 **Remote:** Arduino Nano, 2 joystick modules, 433 MHz transmitter, 2 Li-ion cells (2-cell socket), on/off switch.
