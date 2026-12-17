@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PID Tuner</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#0f141b;--p:#19212b;--t:#f2f6fa;--d:#97a4b3;--r:#ff3b30;--y:#ffd400;--g:#3ddc84}
+html,body{margin:0;background:var(--bg);color:var(--t);font:18px/1.3 system-ui,sans-serif}
+body{padding:8px 10px 150px}
+main{display:grid;gap:10px}
+@media(min-width:640px){main{grid-template-columns:1fr 1fr;align-items:start}}
+section{display:grid;gap:10px}
+button{font:inherit;font-weight:700;color:var(--t);background:#2a3645;border:0;border-radius:12px;min-height:52px;padding:0 14px}
+button:active{filter:brightness(1.4)}
+button:disabled,input:disabled{opacity:.35}
+.w{width:100%}
+#ul{background:#245b9e;font-size:20px;min-height:58px}
+#ul.on{background:var(--y);color:#000}
+#nc{display:none;position:sticky;top:0;z-index:5;margin:-8px -10px 8px;padding:14px;background:var(--r);color:#fff;font-size:24px;font-weight:800;text-align:center}
+.g{background:var(--p);border-radius:14px;padding:10px 12px;border-left:7px solid var(--c)}
+.h{display:flex;align-items:baseline;gap:10px}
+.h b{font-size:26px;color:var(--c);min-width:2.1em}
+.v{font-size:36px;font-weight:800;font-variant-numeric:tabular-nums}
+.u{margin-left:auto;color:var(--d);font-size:15px;text-align:right}
+.u i{display:block;font-style:normal;color:var(--t);font-size:24px;font-variant-numeric:tabular-nums}
+.s{display:flex;gap:8px;align-items:center;margin-top:4px}
+.pm{width:60px;font-size:32px;padding:0}
+input[type=range]{-webkit-appearance:none;appearance:none;background:none;height:56px;margin:0;flex:1;min-width:0}
+input[type=range]::-webkit-slider-runnable-track{height:14px;border-radius:7px;background:#2f3c4c}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:44px;height:44px;margin-top:-15px;border-radius:50%;background:var(--c);border:3px solid #fff}
+input[type=range]::-moz-range-track{height:14px;border-radius:7px;background:#2f3c4c}
+input[type=range]::-moz-range-thumb{width:38px;height:38px;border-radius:50%;background:var(--c);border:3px solid #fff}
+.row{display:flex;gap:10px}.row button{flex:1}
+.t3{display:flex;gap:8px}
+.t{flex:1;background:var(--p);border-radius:12px;padding:8px 4px;text-align:center}
+.t small{display:block;color:var(--d);font-size:14px}
+.t b{font-size:28px;font-variant-numeric:tabular-nums}
+.ok b{color:var(--g)}.er b{color:var(--r)}.y b{color:var(--y)}
+.r{display:flex;align-items:center;gap:8px;font-size:16px}
+.r span{width:2.4em;color:var(--d)}.r em{width:3.4em;text-align:right;font-style:normal;font-variant-numeric:tabular-nums}
+.bar{flex:1;height:14px;background:#2f3c4c;border-radius:7px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--g)}
+#th{background:#4fc3f7}
+.bds{display:flex;gap:6px;flex-wrap:wrap}
+.bd{flex:1;text-align:center;padding:10px 6px;border-radius:10px;background:#222c38;color:#667384;font-weight:800;font-size:15px}
+.bd.on{background:var(--r);color:#fff}
+.lg{font-size:15px;color:var(--d)}
+canvas{width:100%;height:130px;background:#0b1016;border-radius:10px;display:block}
+#m{position:fixed;left:0;right:0;bottom:calc(92px + env(safe-area-inset-bottom));margin:0 10px;padding:10px;border-radius:10px;background:#fff;color:#000;font-weight:700;text-align:center;z-index:6}
+#m:empty{display:none}
+#k{position:fixed;left:0;right:0;bottom:0;z-index:7;min-height:0;height:calc(84px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);border-radius:0;background:var(--r);color:#fff;font-size:34px;font-weight:900;letter-spacing:1px}
+@media(max-height:480px){body{padding-bottom:84px}#k{height:calc(60px + env(safe-area-inset-bottom));font-size:26px}#m{bottom:calc(68px + env(safe-area-inset-bottom))}}
+</style></head><body>
+<div id="nc">NO CONNECTION</div>
+<main>
+<section>
+<button id="rs" class="w" style="display:none;background:var(--y);color:#000;font-size:20px;min-height:58px">Reset after KILL (re-arm)</button>
+<button id="ul" class="w">Unlock tuning</button>
+<div id="gs" style="display:grid;gap:10px"></div>
+<div class="row"><button class="lk" data-p="Safe">Safe</button><button class="lk" data-p="Default">Default</button></div>
+<button id="sv" class="w">Save values</button>
+</section>
+<section>
+<div class="t3"><div class="t" id="tl"><small>Link</small><b id="li">--</b></div><div class="t" id="tg"><small>Good</small><b id="gd">0</b></div><div class="t" id="tb"><small>Bad</small><b id="bd">0</b></div></div>
+<div class="t3"><div class="t"><small>Roll</small><b id="ro">0</b></div><div class="t"><small>Pitch</small><b id="pi">0</b></div></div>
+<div class="r"><span>Thr</span><div class="bar"><i id="th"></i></div><em id="tv">0%</em></div>
+<div id="mo" style="display:grid;gap:6px"></div>
+<div class="bds"><span class="bd" id="b_en">ENABLED</span><span class="bd" id="b_kill">KILLED</span><span class="bd" id="b_fault">SENSOR FAULT</span></div>
+<div class="lg"><b style="color:#4fc3f7">Roll</b> / <b style="color:#ffa726">Pitch</b> last 15 s</div>
+<canvas id="cv"></canvas>
+</section>
+</main>
+<div id="m"></div>
+<button id="k">KILL MOTORS</button>
+<script>
+var $=function(i){return document.getElementById(i)},
+G=[["kp","KP",8,.1,1,"#4fc3f7"],["ki","KI",1.5,.05,2,"#b4e04a"],["kd","KD",3,.05,2,"#f0a24a"]],
+P={Safe:[2,0,.3],Default:[3,.3,.5]},
+req={},inited=0,locked=1,touching=0,fails=0,dt,mt,H=[];
+function get(u,ms){var a=new AbortController(),t=setTimeout(function(){a.abort()},ms);
+ return fetch(u,{signal:a.signal,cache:"no-store"}).then(function(r){return r.text()}).finally(function(){clearTimeout(t)})}
+function say(s){$("m").textContent=s;clearTimeout(mt);mt=setTimeout(function(){$("m").textContent=""},5000)}
+$("gs").innerHTML=G.map(function(g){var k=g[0];return '<div class="g" style="--c:'+g[5]+'"><div class="h"><b>'+g[1]+'</b><span class="v" id="r_'+k+'">-</span><span class="u">in use<i id="u_'+k+'">-</i></span></div><div class="s"><button class="lk pm" data-k="'+k+'" data-d="-1">\u2212</button><input class="lk" type="range" id="s_'+k+'" min="0" max="'+g[2]+'" step="'+g[3]+'"><button class="lk pm" data-k="'+k+'" data-d="1">+</button></div></div>'}).join("");
+$("mo").innerHTML=[1,2,3,4].map(function(n){return '<div class="r"><span>M'+n+'</span><div class="bar"><i id="m'+n+'"></i></div><em id="mv'+n+'">-</em></div>'}).join("");
+function lock(){document.querySelectorAll(".lk").forEach(function(e){e.disabled=locked});$("ul").textContent=locked?"Unlock tuning":"Tuning unlocked - tap to lock";$("ul").className="w"+(locked?"":" on")}
+$("ul").onclick=function(){locked=!locked;lock()};lock();
+function setG(k,v){var g=G.filter(function(x){return x[0]==k})[0];v=Math.min(g[2],Math.max(0,Math.round(v/g[3])*g[3]));req[k]=v;$("s_"+k).value=v;$("r_"+k).textContent=v.toFixed(g[4])}
+function queue(n){clearTimeout(dt);dt=setTimeout(send,n||250)}
+function send(){get("/set?kp="+req.kp.toFixed(2)+"&ki="+req.ki.toFixed(2)+"&kd="+req.kd.toFixed(2),2000).then(say,function(){say("Set FAILED - no reply")})}
+G.forEach(function(g){var k=g[0],s=$("s_"+k);
+ s.onpointerdown=s.ontouchstart=function(){touching=1};
+ s.onpointerup=s.onpointercancel=s.ontouchend=function(){touching=0};
+ s.oninput=function(){setG(k,+s.value)};
+ s.onchange=function(){touching=0;setG(k,+s.value);queue()}});
+document.querySelectorAll(".pm").forEach(function(b){b.onclick=function(){var k=b.dataset.k,g=G.filter(function(x){return x[0]==k})[0];setG(k,req[k]+b.dataset.d*g[3]);queue()}});
+document.querySelectorAll("[data-p]").forEach(function(b){b.onclick=function(){P[b.dataset.p].forEach(function(v,i){setG(G[i][0],v)});queue(50)}});
+$("sv").onclick=function(){get("/save",3000).then(say,function(){say("Save FAILED - no reply")})};
+$("rs").onclick=function(){get("/reset",3000).then(say,function(){say("Reset FAILED - no reply")})};
+$("k").onclick=function(){navigator.vibrate&&navigator.vibrate([300,100,300]);say("KILL sent...");
+ (function t(n){get("/kill",1500).then(say,function(){n?t(n-1):say("KILL FAILED - check connection!")})})(2)};
+function bar(i,p){$(i).style.width=Math.max(0,Math.min(100,p))+"%"}
+function draw(){var c=$("cv"),d=devicePixelRatio||1,w=c.width=c.clientWidth*d,h=c.height=c.clientHeight*d,x=c.getContext("2d"),n=Date.now(),m=10;
+ H.forEach(function(p){m=Math.max(m,Math.abs(p[1]),Math.abs(p[2]))});
+ x.strokeStyle="#334";x.beginPath();x.moveTo(0,h/2);x.lineTo(w,h/2);x.stroke();
+ x.fillStyle="#97a4b3";x.font=11*d+"px sans-serif";x.fillText("\u00b1"+Math.ceil(m)+"\u00b0",4,12*d);
+ [[1,"#4fc3f7"],[2,"#ffa726"]].forEach(function(a){x.strokeStyle=a[1];x.lineWidth=2*d;x.beginPath();
+  H.forEach(function(p,j){var X=w-(n-p[0])/15000*w,Y=h/2-p[a[0]]/m*h*.45;j?x.lineTo(X,Y):x.moveTo(X,Y)});x.stroke()})}
+function render(s){
+ if(!inited&&!touching){G.forEach(function(g){setG(g[0],s[g[0]])});inited=1}
+ G.forEach(function(g){$("u_"+g[0]).textContent=s[g[0]].toFixed(g[4])});
+ $("li").textContent=s.link?"OK":"LOST";$("tl").className="t "+(s.link?"ok":"er");
+ $("gd").textContent=s.good;$("bd").textContent=s.bad;
+ $("tg").className="t"+(s.bad>.1*(s.good+s.bad)?" y":"");$("tb").className=$("tg").className;
+ $("ro").textContent=s.roll.toFixed(1)+"\u00b0";$("pi").textContent=s.pitch.toFixed(1)+"\u00b0";
+ bar("th",s.thr);$("tv").textContent=s.thr+"%";
+ for(var n=1;n<5;n++){bar("m"+n,(s["m"+n]-1000)/10);$("mv"+n).textContent=s["m"+n]}
+ $("b_en").className="bd"+(s.en?" on":"");$("b_kill").className="bd"+(s.kill?" on":"");$("b_fault").className="bd"+(s.fault?" on":"");
+ $("rs").style.display=s.kill?"block":"none";
+ var t=Date.now();H.push([t,s.roll,s.pitch]);while(H[0][0]<t-15000)H.shift();draw()}
+function poll(){var t0=Date.now();
+ get("/status",1000).then(function(r){render(JSON.parse(r));fails=0}).catch(function(){fails++}).then(function(){
+  $("nc").style.display=fails>1?"block":"none";setTimeout(poll,Math.max(0,500-(Date.now()-t0)))})}
+poll();
+function wl(){try{navigator.wakeLock.request("screen").catch(function(){})}catch(e){}}
+wl();document.onvisibilitychange=function(){document.visibilityState=="visible"&&wl()};
+</script></body></html>
